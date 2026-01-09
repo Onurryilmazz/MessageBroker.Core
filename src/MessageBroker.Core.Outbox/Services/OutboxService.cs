@@ -23,7 +23,8 @@ public class OutboxService(
             RoutingKey = routingKey,
             Broker = broker,
             ContentType = serializer.ContentType,
-            Payload = serializer.SerializeToString(message)
+            PayloadData = serializer.Serialize(message),
+            Payload = serializer.ContentType.Contains("json") ? serializer.SerializeToString(message) : null
         };
 
         await store.StoreAsync(outboxMessage);

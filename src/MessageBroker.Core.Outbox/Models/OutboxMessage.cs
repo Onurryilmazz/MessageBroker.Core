@@ -14,7 +14,9 @@ public class OutboxMessage
     public string ContentType { get; set; } = string.Empty;
     
     [Required]
-    public string Payload { get; set; } = string.Empty;
+    public byte[] PayloadData { get; set; } = Array.Empty<byte>();
+    
+    public string? Payload { get; set; } // Keep for backward compatibility or text-based debugging
     
     [Required]
     public string Destination { get; set; } = string.Empty;

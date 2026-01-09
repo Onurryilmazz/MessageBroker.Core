@@ -15,7 +15,7 @@ public class KafkaSettings
     /// <summary>
     /// Bootstrap servers (comma-separated)
     /// </summary>
-    public string BootstrapServers { get; set; } = "localhost:9092";
+    public string BootstrapServers { get; set; } = "localhost:9099";
 
     /// <summary>
     /// Client identifier

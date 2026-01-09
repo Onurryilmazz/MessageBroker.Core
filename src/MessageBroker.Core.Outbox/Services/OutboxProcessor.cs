@@ -49,19 +49,25 @@ public class OutboxProcessor(
         {
             try
             {
+                var headers = new Dictionary<string, string>
+                {
+                    ["message-id"] = message.MessageId,
+                    ["content-type"] = message.ContentType
+                };
+
                 if (message.Broker == "rabbitmq")
                 {
                     var producer = scope.ServiceProvider.GetRequiredService<IRabbitMQProducer>();
-                    await producer.PublishAsync(message.Destination, message.RoutingKey ?? string.Empty, message.Payload, cancellationToken);
+                    await producer.PublishRawAsync(message.Destination, message.RoutingKey ?? string.Empty, message.PayloadData, headers, cancellationToken);
                 }
                 else if (message.Broker == "kafka")
                 {
                     var producer = scope.ServiceProvider.GetRequiredService<IKafkaProducer>();
-                    await producer.PublishAsync(message.Destination, message.RoutingKey, message.Payload, cancellationToken);
+                    await producer.PublishRawAsync(message.Destination, message.RoutingKey ?? string.Empty, message.PayloadData, headers, cancellationToken);
                 }
                 else
                 {
-                    await broker.Default.PublishAsync(message.Destination, message.RoutingKey ?? string.Empty, message.Payload, cancellationToken);
+                    await broker.Default.PublishRawAsync(message.Destination, message.RoutingKey ?? string.Empty, message.PayloadData, headers, cancellationToken);
                 }
                 
                 await store.MarkAsProcessedAsync(message.Id, cancellationToken);

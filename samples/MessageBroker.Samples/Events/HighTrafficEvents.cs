@@ -1,9 +1,5 @@
 namespace MessageBroker.Samples.Events;
 
-/// <summary>
-/// High-traffic analytics event - Simulates high-volume event streaming
-/// Used for: page views, clicks, user actions, telemetry data
-/// </summary>
 public class AnalyticsEvent
 {
     public Guid EventId { get; set; } = Guid.NewGuid();
@@ -19,10 +15,6 @@ public class AnalyticsEvent
     public long SequenceNumber { get; set; }
 }
 
-/// <summary>
-/// Real-time metrics event - For monitoring and dashboards
-/// Simulates IoT sensors, system metrics, or financial data
-/// </summary>
 public class MetricsEvent
 {
     public Guid MetricId { get; set; } = Guid.NewGuid();
@@ -35,9 +27,6 @@ public class MetricsEvent
     public MetricType Type { get; set; } = MetricType.Gauge;
 }
 
-/// <summary>
-/// Batch processing event - For bulk data processing
-/// </summary>
 public class BatchProcessingEvent
 {
     public Guid BatchId { get; set; } = Guid.NewGuid();
@@ -49,9 +38,6 @@ public class BatchProcessingEvent
     public BatchStatus Status { get; set; } = BatchStatus.Pending;
 }
 
-/// <summary>
-/// Item within a batch
-/// </summary>
 public class BatchItem
 {
     public Guid ItemId { get; set; } = Guid.NewGuid();
@@ -59,9 +45,6 @@ public class BatchItem
     public int Priority { get; set; }
 }
 
-/// <summary>
-/// Stock price update event - For financial high-frequency trading simulation
-/// </summary>
 public class StockPriceEvent
 {
     public string Symbol { get; set; } = string.Empty;
@@ -75,9 +58,6 @@ public class StockPriceEvent
     public string Exchange { get; set; } = "NASDAQ";
 }
 
-/// <summary>
-/// Chat message event - For real-time messaging simulation
-/// </summary>
 public class ChatMessageEvent
 {
     public Guid MessageId { get; set; } = Guid.NewGuid();

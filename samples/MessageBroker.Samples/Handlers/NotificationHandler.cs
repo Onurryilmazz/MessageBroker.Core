@@ -17,8 +17,7 @@ public class NotificationHandler(ILogger<NotificationHandler> logger) : MessageH
         logger.LogInformation(
             "Processing notification: Id={Id}, Type={Type}, Channel={Channel}, Priority={Priority}",
             notification.NotificationId, notification.Type, notification.Channel, notification.Priority);
-
-        // Route to appropriate channel handler
+        
         switch (notification.Channel)
         {
             case NotificationChannel.Email:
@@ -55,11 +54,7 @@ public class NotificationHandler(ILogger<NotificationHandler> logger) : MessageH
             exception,
             "Error sending notification: Id={Id}, Type={Type}, Channel={Channel}",
             notification.NotificationId, notification.Type, notification.Channel);
-
-        // For high priority notifications, you might want to:
-        // 1. Retry immediately
-        // 2. Try alternative channel
-        // 3. Alert operations
+        
 
         if (notification.Priority == NotificationPriority.Urgent)
         {
@@ -73,35 +68,30 @@ public class NotificationHandler(ILogger<NotificationHandler> logger) : MessageH
 
     private async Task SendEmailAsync(NotificationEvent notification)
     {
-        // Simulate email sending
         await Task.Delay(50);
         logger.LogDebug("Email sent for notification {Id}", notification.NotificationId);
     }
 
     private async Task SendSmsAsync(NotificationEvent notification)
     {
-        // Simulate SMS sending
         await Task.Delay(30);
         logger.LogDebug("SMS sent for notification {Id}", notification.NotificationId);
     }
 
     private async Task SendPushNotificationAsync(NotificationEvent notification)
     {
-        // Simulate push notification
         await Task.Delay(20);
         logger.LogDebug("Push notification sent for {Id}", notification.NotificationId);
     }
 
     private async Task SaveInAppNotificationAsync(NotificationEvent notification)
     {
-        // Simulate saving to database
         await Task.Delay(10);
         logger.LogDebug("In-app notification saved for {Id}", notification.NotificationId);
     }
 
     private async Task SendWebhookAsync(NotificationEvent notification)
     {
-        // Simulate webhook call
         await Task.Delay(100);
         logger.LogDebug("Webhook called for notification {Id}", notification.NotificationId);
     }
@@ -122,13 +112,7 @@ public class EmailNotificationHandler(ILogger<EmailNotificationHandler> logger)
             "Sending email: To={To}, Subject={Title}, Template={Template}",
             email.ToEmail, email.Title, email.TemplateName);
 
-        // Here you would:
-        // 1. Load email template
-        // 2. Render template with data
-        // 3. Send via SMTP or email service (SendGrid, Mailgun, etc.)
-        // 4. Track delivery status
-
-        await Task.Delay(100); // Simulate sending
+        await Task.Delay(100);
 
         logger.LogDebug("Email sent successfully: NotificationId={Id}", email.NotificationId);
     }

@@ -4,27 +4,13 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace MessageBroker.Samples.Controllers;
 
-/// <summary>
-/// Notifications API - Demonstrates publishing events via Kafka
-/// </summary>
 [ApiController]
 [Route("api/[controller]")]
-public class NotificationsController : ControllerBase
+public class NotificationsController(
+    IMessageProducer producer,
+    ILogger<NotificationsController> logger)
+    : ControllerBase
 {
-    private readonly IMessageProducer _producer;
-    private readonly ILogger<NotificationsController> _logger;
-
-    public NotificationsController(
-        IMessageProducer producer,
-        ILogger<NotificationsController> logger)
-    {
-        _producer = producer;
-        _logger = logger;
-    }
-
-    /// <summary>
-    /// Send a notification
-    /// </summary>
     [HttpPost]
     public async Task<ActionResult> SendNotification([FromBody] SendNotificationRequest request)
     {
@@ -40,19 +26,19 @@ public class NotificationsController : ControllerBase
             ScheduledAt = request.ScheduledAt
         };
 
-        // Use UserId as partition key for ordered delivery per user
-        var result = await _producer.PublishAsync(
+
+        var result = await producer.PublishAsync(
             destination: "notifications",
             routingKey: request.UserId.ToString(),
             message: notification);
 
         if (!result.IsSuccess)
         {
-            _logger.LogError("Failed to send notification: {Error}", result.Error);
+            logger.LogError("Failed to send notification: {Error}", result.Error);
             return StatusCode(500, new { error = "Failed to send notification" });
         }
 
-        _logger.LogInformation(
+        logger.LogInformation(
             "Notification sent: Id={Id}, UserId={UserId}, Channel={Channel}",
             notification.NotificationId, notification.UserId, notification.Channel);
 
@@ -64,9 +50,7 @@ public class NotificationsController : ControllerBase
         });
     }
 
-    /// <summary>
-    /// Send an email notification
-    /// </summary>
+
     [HttpPost("email")]
     public async Task<ActionResult> SendEmail([FromBody] SendEmailRequest request)
     {
@@ -86,7 +70,7 @@ public class NotificationsController : ControllerBase
             IsHtml = request.IsHtml
         };
 
-        var result = await _producer.PublishAsync(
+        var result = await producer.PublishAsync(
             destination: "notifications.email",
             routingKey: request.UserId.ToString(),
             message: notification);
@@ -103,9 +87,7 @@ public class NotificationsController : ControllerBase
         });
     }
 
-    /// <summary>
-    /// Send batch notifications
-    /// </summary>
+
     [HttpPost("batch")]
     public async Task<ActionResult> SendBatchNotifications([FromBody] SendBatchNotificationsRequest request)
     {
@@ -119,14 +101,14 @@ public class NotificationsController : ControllerBase
             Channel = request.Channel
         });
 
-        var results = await _producer.PublishBatchAsync(
+        var results = await producer.PublishBatchAsync(
             destination: "notifications",
             messages: notifications);
 
         var successCount = results.Count(r => r.IsSuccess);
         var failureCount = results.Count - successCount;
 
-        _logger.LogInformation(
+        logger.LogInformation(
             "Batch notifications sent: Success={Success}, Failed={Failed}",
             successCount, failureCount);
 

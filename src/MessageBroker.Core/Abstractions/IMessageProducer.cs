@@ -74,4 +74,19 @@ public interface IMessageProducer : IDisposable
         string destination,
         IEnumerable<T> messages,
         CancellationToken cancellationToken = default) where T : class;
+
+    /// <summary>
+    /// Publish raw pre-serialized data to the specified destination
+    /// </summary>
+    /// <param name="destination">Destination</param>
+    /// <param name="routingKey">Routing key or partition key</param>
+    /// <param name="payload">Pre-serialized binary payload</param>
+    /// <param name="headers">Custom headers</param>
+    /// <param name="cancellationToken">Cancellation token</param>
+    Task<PublishResult> PublishRawAsync(
+        string destination,
+        string routingKey,
+        byte[] payload,
+        Dictionary<string, string> headers,
+        CancellationToken cancellationToken = default);
 }

@@ -8,22 +8,12 @@ namespace MessageBroker.Samples.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class OrdersController : ControllerBase
+public class OrdersController(
+    IMessageProducer producer,
+    IOutboxService outboxService,
+    ILogger<OrdersController> logger)
+    : ControllerBase
 {
-    private readonly IMessageProducer _producer;
-    private readonly IOutboxService _outboxService;
-    private readonly ILogger<OrdersController> _logger;
-
-    public OrdersController(
-        IMessageProducer producer,
-        IOutboxService outboxService,
-        ILogger<OrdersController> logger)
-    {
-        _producer = producer;
-        _outboxService = outboxService;
-        _logger = logger;
-    }
-
     [HttpPost]
     public async Task<ActionResult<OrderResponse>> CreateOrder([FromBody] CreateOrderRequest request)
     {
@@ -52,9 +42,9 @@ public class OrdersController : ControllerBase
             } : null
         };
 
-        await _outboxService.StoreMessageAsync("orders", orderEvent, "order.created", "rabbitmq");
+        await outboxService.StoreMessageAsync("orders", orderEvent, "order.created", "rabbitmq");
 
-        _logger.LogInformation("Order created and saved to outbox: OrderId={OrderId}", orderId);
+        logger.LogInformation("Order created and saved to outbox: OrderId={OrderId}", orderId);
 
         return CreatedAtAction(
             nameof(GetOrder),
@@ -93,7 +83,7 @@ public class OrdersController : ControllerBase
             PaymentMethod = request.PaymentMethod
         };
 
-        var result = await _producer.PublishAsync("orders", "order.paid", paymentEvent);
+        var result = await producer.PublishAsync("orders", "order.paid", paymentEvent);
 
         if (!result.IsSuccess)
         {

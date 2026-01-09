@@ -1,7 +1,5 @@
-using MessageBroker.Core.Abstractions;
 using MessageBroker.Core.Extensions;
 using MessageBroker.Core.Kafka.Extensions;
-using MessageBroker.Core.Kafka.SchemaRegistry;
 using MessageBroker.Core.Models;
 using MessageBroker.Core.Outbox;
 using MessageBroker.Core.Outbox.EntityFrameworkCore;
@@ -45,17 +43,15 @@ builder.Services.AddOpenTelemetry()
 
 builder.Services.AddMessageBroker();
 
-builder.Services.AddRabbitMQProducer(builder.Configuration)
-                .AddRabbitMQConsumer(builder.Configuration);
+builder.Services.AddRabbitMQProducer(builder.Configuration.GetSection("MessageBroker"))
+                .AddRabbitMQConsumer(builder.Configuration.GetSection("MessageBroker"));
 
-builder.Services.AddKafkaProducer(builder.Configuration)
-                .AddKafkaConsumer(builder.Configuration);
+builder.Services.AddKafkaProducer(builder.Configuration.GetSection("MessageBroker"))
+                .AddKafkaConsumer(builder.Configuration.GetSection("MessageBroker"));
 
-builder.Services.AddMessageOutbox(builder.Configuration);
+builder.Services.AddMessageOutbox(builder.Configuration.GetSection("MessageBroker"));
 builder.Services.AddOutboxEntityFrameworkCore(
     options => options.UseSqlite("Data Source=outbox.db"));
-
-builder.Services.AddKafkaAvroSerialization(builder.Configuration);
 
 builder.Services.AddRabbitMQHandler<OrderCreatedEvent, OrderCreatedHandler>(
     queueName: "orders.created",
@@ -64,10 +60,12 @@ builder.Services.AddRabbitMQHandler<OrderCreatedEvent, OrderCreatedHandler>(
 
 builder.Services.AddKafkaHandler<NotificationEvent, NotificationHandler>(
     topicName: "notifications",
+    createTopicIfNotExists: true,
     partitions: 3);
 
 builder.Services.AddKafkaHandler<AnalyticsEvent, AnalyticsEventHandler>(
     topicName: "analytics",
+    createTopicIfNotExists: true,
     partitions: 10);
 
 builder.Services.AddHealthChecks();

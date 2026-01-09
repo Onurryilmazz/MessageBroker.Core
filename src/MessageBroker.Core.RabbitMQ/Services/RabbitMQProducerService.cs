@@ -290,6 +290,84 @@ public class RabbitMQProducerService : IRabbitMQProducer
         return await PublishAsync(string.Empty, queueName, message, cancellationToken);
     }
 
+    public async Task<PublishResult> PublishRawAsync(
+        string destination,
+        string routingKey,
+        byte[] payload,
+        Dictionary<string, string> headers,
+        CancellationToken cancellationToken = default)
+    {
+        var stopwatch = Stopwatch.StartNew();
+
+        try
+        {
+            return await _resiliencePipeline.ExecuteAsync(async ct =>
+            {
+                await EnsureConnectionAsync(ct);
+
+                if (_channel == null)
+                    throw new InvalidOperationException("RabbitMQ channel is not initialized");
+
+                using var activity = MessageBrokerDiagnostics.ActivitySource.StartActivity(
+                    $"{destination} raw-publish",
+                    ActivityKind.Producer);
+
+                if (activity != null)
+                {
+                    activity.SetTag(MessageBrokerDiagnostics.Tags.MessagingSystem, "rabbitmq");
+                    activity.SetTag(MessageBrokerDiagnostics.Tags.MessagingDestination, destination);
+                    activity.SetTag(MessageBrokerDiagnostics.Tags.MessagingDestinationKind, "exchange");
+                    activity.SetTag(MessageBrokerDiagnostics.Tags.MessagingOperation, "publish-raw");
+                    activity.SetTag(MessageBrokerDiagnostics.Tags.MessagingRabbitMqRoutingKey, routingKey);
+                }
+
+                var properties = new BasicProperties
+                {
+                    Timestamp = new AmqpTimestamp(DateTimeOffset.UtcNow.ToUnixTimeSeconds()),
+                    DeliveryMode = _settings.Producer.PersistentMessages
+                        ? DeliveryModes.Persistent
+                        : DeliveryModes.Transient,
+                    Headers = new Dictionary<string, object?>()
+                };
+
+                foreach (var header in headers)
+                {
+                    properties.Headers[header.Key] = header.Value;
+                }
+
+                if (_settings.Producer.MessageTtlMs > 0)
+                {
+                    properties.Expiration = _settings.Producer.MessageTtlMs.ToString();
+                }
+
+                await _channel.BasicPublishAsync(
+                    exchange: destination,
+                    routingKey: routingKey,
+                    mandatory: _settings.Producer.Mandatory,
+                    basicProperties: properties,
+                    body: payload,
+                    cancellationToken: ct);
+
+                stopwatch.Stop();
+
+                return PublishResult.Success(
+                    new PublishMetadata
+                    {
+                        Destination = destination,
+                        RoutingKey = routingKey,
+                        BrokerTimestamp = DateTime.UtcNow
+                    },
+                    stopwatch.Elapsed);
+
+            }, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to publish raw message: Exchange={Exchange}, RoutingKey={RoutingKey}", destination, routingKey);
+            return PublishResult.Failure(ex.Message, ex, stopwatch.Elapsed);
+        }
+    }
+
     public void Dispose()
     {
         if (_disposed) return;

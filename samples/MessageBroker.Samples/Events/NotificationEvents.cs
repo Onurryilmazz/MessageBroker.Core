@@ -1,8 +1,5 @@
 namespace MessageBroker.Samples.Events;
 
-/// <summary>
-/// Notification event - For sending notifications via different channels
-/// </summary>
 public class NotificationEvent
 {
     public Guid NotificationId { get; set; } = Guid.NewGuid();
@@ -17,9 +14,6 @@ public class NotificationEvent
     public DateTime? ScheduledAt { get; set; }
 }
 
-/// <summary>
-/// Email notification event
-/// </summary>
 public class EmailNotificationEvent : NotificationEvent
 {
     public string ToEmail { get; set; } = string.Empty;
@@ -30,18 +24,13 @@ public class EmailNotificationEvent : NotificationEvent
     public bool IsHtml { get; set; } = true;
 }
 
-/// <summary>
-/// SMS notification event
-/// </summary>
+
 public class SmsNotificationEvent : NotificationEvent
 {
     public string PhoneNumber { get; set; } = string.Empty;
     public string? SenderId { get; set; }
 }
 
-/// <summary>
-/// Push notification event
-/// </summary>
 public class PushNotificationEvent : NotificationEvent
 {
     public string DeviceToken { get; set; } = string.Empty;
@@ -50,9 +39,6 @@ public class PushNotificationEvent : NotificationEvent
     public Dictionary<string, string> Data { get; set; } = new();
 }
 
-/// <summary>
-/// Notification types
-/// </summary>
 public enum NotificationType
 {
     OrderConfirmation,
@@ -66,9 +52,6 @@ public enum NotificationType
     Custom
 }
 
-/// <summary>
-/// Notification priority
-/// </summary>
 public enum NotificationPriority
 {
     Low,
@@ -77,9 +60,6 @@ public enum NotificationPriority
     Urgent
 }
 
-/// <summary>
-/// Notification channel
-/// </summary>
 public enum NotificationChannel
 {
     Email,

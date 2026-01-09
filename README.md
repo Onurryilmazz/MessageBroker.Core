@@ -41,10 +41,10 @@ Modern distributed systems require reliable, scalable messaging infrastructure. 
 | Problem | Solution |
 |---------|----------|
 | Broker lock-in | Unified API - switch between RabbitMQ/Kafka without code changes |
-| Unreliable messaging | Built-in Outbox pattern for guaranteed delivery |
+| Unreliable messaging | Built-in Outbox pattern with **binary payload optimization** |
 | Complex error handling | Polly-based resilience (retry, circuit breaker, timeout) |
 | Hard to debug | First-class OpenTelemetry integration |
-| Performance bottlenecks | MessagePack/Protobuf serialization support |
+| Performance bottlenecks | High-performance JSON, MessagePack, and Protobuf support |
 
 ---
 
@@ -290,9 +290,10 @@ public class OrderCreatedHandler : IMessageHandler<OrderCreatedEvent>
     "Kafka": {
       "BootstrapServers": "localhost:9092",
       "ClientId": "my-application",
-      "SchemaRegistry": {
-        "Url": "http://localhost:8081"
-      },
+      // Optional: SchemaRegistry for Avro (Disabled in samples)
+      // "SchemaRegistry": {
+      //   "Url": "http://localhost:8081"
+      // },
       "Producer": {
         "Acks": "All",
         "EnableIdempotence": true,
@@ -511,13 +512,13 @@ All operations are automatically traced with:
 
 ## 📦 Serialization
 
-### Default: JSON (System.Text.Json)
+### JSON (Default)
 ```csharp
-// Configured by default
-builder.Services.AddMessageBroker();  // Uses JSON
+// Configured by default with binary Outbox optimization
+builder.Services.AddMessageBroker();
 ```
 
-### MessagePack (High Performance)
+### MessagePack (Extreme Performance)
 ```csharp
 using MessageBroker.Core.Serialization.MessagePack;
 
@@ -529,13 +530,6 @@ builder.Services.AddMessagePackSerialization();
 using MessageBroker.Core.Serialization.Protobuf;
 
 builder.Services.AddProtobufSerialization();
-```
-
-### Avro with Schema Registry
-```csharp
-using MessageBroker.Core.Kafka.SchemaRegistry;
-
-builder.Services.AddKafkaAvroSerialization(builder.Configuration);
 ```
 
 ### Performance Comparison
@@ -563,17 +557,25 @@ The `samples/MessageBroker.Samples` project demonstrates:
 
 ```bash
 # 1. Start infrastructure (Docker required)
-docker-compose up -d
+docker compose down && docker compose up -d
 
 # 2. Run the sample
 cd samples/MessageBroker.Samples
 dotnet run
-
-# 3. Open Swagger UI
-# Navigate to: https://localhost:5001/swagger
 ```
 
-### Sample Endpoints
+### Admin Dashboards
+
+| Tool | URL | Credentials |
+|------|-----|-------------|
+| **Swagger UI** | [https://localhost:5056/swagger](https://localhost:5056/swagger) | - |
+| **Kafka UI** | [http://localhost:8080](http://localhost:8080) | No auth required |
+| **RabbitMQ Admin** | [http://localhost:15672](http://localhost:15672) | `guest` / `guest` |
+
+### Configuration Note
+Due to potential port conflicts on macOS (Ports 5000, 5001, 9092, 9094), this sample is configured to use:
+- **Application Port:** 5056 (HTTPS)
+- **Kafka External Port:** 9099
 
 | Endpoint | Description |
 |----------|-------------|

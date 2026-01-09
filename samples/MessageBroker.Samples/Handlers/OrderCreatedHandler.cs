@@ -20,11 +20,9 @@ public class OrderCreatedHandler(
         logger.LogInformation(
             "Processing new order: OrderId={OrderId}, CustomerId={CustomerId}, Amount={Amount} {Currency}",
             order.OrderId, order.CustomerId, order.TotalAmount, order.Currency);
-
-        // Simulate order processing
+        
         await ProcessOrderAsync(order);
-
-        // Send confirmation notification
+        
         var notification = new EmailNotificationEvent
         {
             UserId = order.CustomerId,
@@ -41,8 +39,7 @@ public class OrderCreatedHandler(
                 ["itemCount"] = order.Items.Count
             }
         };
-
-        // Publish notification event to Kafka (or RabbitMQ)
+        
         var result = await producer.PublishAsync(
             "notifications",
             order.CustomerId.ToString(),
@@ -71,27 +68,13 @@ public class OrderCreatedHandler(
             "Error processing order: OrderId={OrderId}, CorrelationId={CorrelationId}",
             order.OrderId, context.CorrelationId);
 
-        // You could:
-        // 1. Send to dead letter queue
-        // 2. Retry with backoff
-        // 3. Send alert to operations team
-        // 4. Store for manual review
-
         await Task.CompletedTask;
     }
 
     private async Task ProcessOrderAsync(OrderCreatedEvent order)
     {
-        // Simulate async processing
         await Task.Delay(100);
-
-        // Here you would:
-        // 1. Validate inventory
-        // 2. Calculate shipping costs
-        // 3. Apply discounts
-        // 4. Update order status in database
-        // 5. Reserve inventory
-
+        
         logger.LogDebug("Order {OrderId} processed successfully", order.OrderId);
     }
 }

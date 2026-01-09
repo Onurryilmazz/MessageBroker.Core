@@ -3,7 +3,6 @@ using Confluent.Kafka;
 using MessageBroker.Core.Abstractions;
 using MessageBroker.Core.Kafka.Configuration;
 using MessageBroker.Core.Models;
-using System.Diagnostics;
 using MessageBroker.Core.Observability;
 using MessageBroker.Core.Resilience;
 using MessageBroker.Core.Serialization;
@@ -19,7 +18,7 @@ namespace MessageBroker.Core.Kafka.Services;
 /// </summary>
 public class KafkaProducerService : IKafkaProducer
 {
-    private readonly IProducer<string, string> _producer;
+    private readonly IProducer<string, byte[]> _producer;
     private readonly ILogger<KafkaProducerService> _logger;
     private readonly KafkaSettings _settings;
     private readonly IMessageSerializer _serializer;
@@ -63,7 +62,7 @@ public class KafkaProducerService : IKafkaProducer
             EnableDeliveryReports = true
         };
 
-        var producerBuilder = new ProducerBuilder<string, string>(producerConfig);
+        var producerBuilder = new ProducerBuilder<string, byte[]>(producerConfig);
 
         producerBuilder.SetErrorHandler((producer, error) =>
         {
@@ -162,10 +161,10 @@ public class KafkaProducerService : IKafkaProducer
                     kafkaHeaders.Add(header.Key, System.Text.Encoding.UTF8.GetBytes(header.Value));
                 }
 
-                var kafkaMessage = new Message<string, string>
+                var kafkaMessage = new Message<string, byte[]>
                 {
                     Key = string.IsNullOrEmpty(routingKey) ? message.MessageId : routingKey,
-                    Value = _serializer.SerializeToString(message.Payload),
+                    Value = _serializer.Serialize(message.Payload),
                     Headers = kafkaHeaders,
                     Timestamp = new Timestamp(message.Timestamp)
                 };
@@ -207,7 +206,7 @@ public class KafkaProducerService : IKafkaProducer
 
             }, cancellationToken);
         }
-        catch (ProduceException<string, string> ex)
+        catch (ProduceException<string, byte[]> ex)
         {
             stopwatch.Stop();
             _logger.LogError(ex, "Failed to publish message to topic {Topic}", destination);
@@ -279,10 +278,10 @@ public class KafkaProducerService : IKafkaProducer
             kafkaHeaders.Add("message-type", System.Text.Encoding.UTF8.GetBytes(wrappedMessage.MessageType));
             kafkaHeaders.Add("message-id", System.Text.Encoding.UTF8.GetBytes(wrappedMessage.MessageId));
 
-            var kafkaMessage = new Message<string, string>
+            var kafkaMessage = new Message<string, byte[]>
             {
                 Key = wrappedMessage.MessageId,
-                Value = _serializer.SerializeToString(wrappedMessage.Payload),
+                Value = _serializer.Serialize(wrappedMessage.Payload),
                 Headers = kafkaHeaders,
                 Timestamp = new Timestamp(wrappedMessage.Timestamp)
             };
@@ -313,6 +312,70 @@ public class KafkaProducerService : IKafkaProducer
         {
             stopwatch.Stop();
             _logger.LogError(ex, "Failed to publish to partition {Partition} of topic {Topic}", partition, topic);
+            return PublishResult.Failure(ex.Message, ex, stopwatch.Elapsed);
+        }
+    }
+
+    public async Task<PublishResult> PublishRawAsync(
+        string destination,
+        string routingKey,
+        byte[] payload,
+        Dictionary<string, string> headers,
+        CancellationToken cancellationToken = default)
+    {
+        var stopwatch = Stopwatch.StartNew();
+
+        try
+        {
+            return await _resiliencePipeline.ExecuteAsync(async ct =>
+            {
+                using var activity = MessageBrokerDiagnostics.ActivitySource.StartActivity(
+                    $"{destination} publish-raw",
+                    ActivityKind.Producer);
+
+                if (activity != null)
+                {
+                    activity.SetTag(MessageBrokerDiagnostics.Tags.MessagingSystem, "kafka");
+                    activity.SetTag(MessageBrokerDiagnostics.Tags.MessagingDestination, destination);
+                    activity.SetTag(MessageBrokerDiagnostics.Tags.MessagingDestinationKind, "topic");
+                    activity.SetTag(MessageBrokerDiagnostics.Tags.MessagingOperation, "publish-raw");
+                }
+
+                var kafkaHeaders = new Headers();
+                foreach (var header in headers)
+                {
+                    kafkaHeaders.Add(header.Key, System.Text.Encoding.UTF8.GetBytes(header.Value));
+                }
+
+                var kafkaMessage = new Message<string, byte[]>
+                {
+                    Key = routingKey,
+                    Value = payload,
+                    Headers = kafkaHeaders,
+                    Timestamp = Timestamp.Default
+                };
+
+                var deliveryResult = await _producer.ProduceAsync(destination, kafkaMessage, ct);
+
+                stopwatch.Stop();
+
+                return PublishResult.Success(
+                    new PublishMetadata
+                    {
+                        Destination = destination,
+                        RoutingKey = deliveryResult.Key,
+                        Partition = deliveryResult.Partition.Value,
+                        Offset = deliveryResult.Offset.Value,
+                        BrokerTimestamp = deliveryResult.Timestamp.UtcDateTime
+                    },
+                    stopwatch.Elapsed);
+
+            }, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            stopwatch.Stop();
+            _logger.LogError(ex, "Unexpected error publishing raw message to topic {Topic}", destination);
             return PublishResult.Failure(ex.Message, ex, stopwatch.Elapsed);
         }
     }

@@ -56,16 +56,10 @@ public class AnalyticsEventHandler(ILogger<AnalyticsEventHandler> logger) : Mess
     }
 }
 
-public class MetricsEventHandler : MessageHandlerBase<MetricsEvent>
+public class MetricsEventHandler(ILogger<MetricsEventHandler> logger) : MessageHandlerBase<MetricsEvent>
 {
-    private readonly ILogger<MetricsEventHandler> _logger;
     private static readonly ConcurrentDictionary<string, (double Sum, int Count, double Min, double Max)> _aggregates = new();
     private static long _metricsProcessed;
-
-    public MetricsEventHandler(ILogger<MetricsEventHandler> logger)
-    {
-        _logger = logger;
-    }
 
     public override async Task HandleAsync(ConsumeContext<MetricsEvent> context)
     {
@@ -85,7 +79,7 @@ public class MetricsEventHandler : MessageHandlerBase<MetricsEvent>
 
         if (processed % 500 == 0)
         {
-            _logger.LogInformation(
+            logger.LogInformation(
                 "Metrics processed: {Count}, Unique metrics: {UniqueCount}",
                 processed, _aggregates.Count);
         }
@@ -107,21 +101,14 @@ public class MetricsEventHandler : MessageHandlerBase<MetricsEvent>
     }
 }
 
-public class BatchProcessingHandler : MessageHandlerBase<BatchProcessingEvent>
+public class BatchProcessingHandler(ILogger<BatchProcessingHandler> logger) : MessageHandlerBase<BatchProcessingEvent>
 {
-    private readonly ILogger<BatchProcessingHandler> _logger;
-
-    public BatchProcessingHandler(ILogger<BatchProcessingHandler> logger)
-    {
-        _logger = logger;
-    }
-
     public override async Task HandleAsync(ConsumeContext<BatchProcessingEvent> context)
     {
         var batch = context.Message;
         var stopwatch = Stopwatch.StartNew();
 
-        _logger.LogInformation(
+        logger.LogInformation(
             "Processing batch: BatchId={BatchId}, Items={Items}, JobType={JobType}",
             batch.BatchId, batch.TotalItems, batch.JobType);
 
@@ -137,22 +124,16 @@ public class BatchProcessingHandler : MessageHandlerBase<BatchProcessingEvent>
 
         stopwatch.Stop();
 
-        _logger.LogInformation(
+        logger.LogInformation(
             "Batch completed: BatchId={BatchId}, ProcessedItems={Processed}/{Total}, Duration={Duration}ms",
             batch.BatchId, processedCount, batch.TotalItems, stopwatch.ElapsedMilliseconds);
     }
 }
 
-public class StockPriceHandler : MessageHandlerBase<StockPriceEvent>
+public class StockPriceHandler(ILogger<StockPriceHandler> logger) : MessageHandlerBase<StockPriceEvent>
 {
-    private readonly ILogger<StockPriceHandler> _logger;
     private static readonly ConcurrentDictionary<string, StockPriceEvent> _latestPrices = new();
     private static long _ticksProcessed;
-
-    public StockPriceHandler(ILogger<StockPriceHandler> logger)
-    {
-        _logger = logger;
-    }
 
     public override async Task HandleAsync(ConsumeContext<StockPriceEvent> context)
     {
@@ -163,7 +144,7 @@ public class StockPriceHandler : MessageHandlerBase<StockPriceEvent>
 
         if (ticks % 5000 == 0)
         {
-            _logger.LogDebug(
+            logger.LogDebug(
                 "Stock ticks processed: {Ticks}, Symbols tracked: {Symbols}",
                 ticks, _latestPrices.Count);
         }
@@ -175,15 +156,9 @@ public class StockPriceHandler : MessageHandlerBase<StockPriceEvent>
         _latestPrices.ToDictionary(kv => kv.Key, kv => kv.Value);
 }
 
-public class ChatMessageHandler : MessageHandlerBase<ChatMessageEvent>
+public class ChatMessageHandler(ILogger<ChatMessageHandler> logger) : MessageHandlerBase<ChatMessageEvent>
 {
-    private readonly ILogger<ChatMessageHandler> _logger;
     private static long _messagesProcessed;
-
-    public ChatMessageHandler(ILogger<ChatMessageHandler> logger)
-    {
-        _logger = logger;
-    }
 
     public override async Task HandleAsync(ConsumeContext<ChatMessageEvent> context)
     {
@@ -192,20 +167,20 @@ public class ChatMessageHandler : MessageHandlerBase<ChatMessageEvent>
 
         if (message.ReceiverId.HasValue)
         {
-            _logger.LogDebug(
+            logger.LogDebug(
                 "DM delivered: From={From} To={To}, Type={Type}",
                 message.SenderId, message.ReceiverId, message.MessageType);
         }
         else if (message.ChannelId.HasValue)
         {
-            _logger.LogDebug(
+            logger.LogDebug(
                 "Channel message: Channel={Channel}, From={From}, Type={Type}",
                 message.ChannelId, message.SenderId, message.MessageType);
         }
 
         if (processed % 1000 == 0)
         {
-            _logger.LogInformation("Chat messages processed: {Count}", processed);
+            logger.LogInformation("Chat messages processed: {Count}", processed);
         }
 
         await Task.CompletedTask;
