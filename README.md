@@ -14,7 +14,6 @@ A robust, enterprise-grade message broker infrastructure for .NET, providing a *
 - [Why MessageBroker.Core?](#-why-messagebrokercore)
 - [Features](#-features)
 - [Architecture](#-architecture)
-- [Installation](#-installation)
 - [Quick Start](#-quick-start)
 - [Configuration](#-configuration)
 - [Usage Examples](#-usage-examples)
@@ -146,32 +145,6 @@ graph TB
 | `MessageBroker.Core.Outbox.EntityFrameworkCore` | EF Core implementation for Outbox persistence |
 | `MessageBroker.Core.Serialization.MessagePack` | High-performance MessagePack serializer |
 | `MessageBroker.Core.Serialization.Protobuf` | Google Protobuf serializer |
-
----
-
-## 📦 Installation
-
-Add the core package and your desired provider(s):
-
-```bash
-# Core package (required)
-dotnet add package MessageBroker.Core
-
-# Broker providers (choose one or both)
-dotnet add package MessageBroker.Core.RabbitMQ
-dotnet add package MessageBroker.Core.Kafka
-
-# Optional: Outbox pattern for guaranteed delivery
-dotnet add package MessageBroker.Core.Outbox
-dotnet add package MessageBroker.Core.Outbox.EntityFrameworkCore
-
-# Optional: High-performance serialization
-dotnet add package MessageBroker.Core.Serialization.MessagePack
-dotnet add package MessageBroker.Core.Serialization.Protobuf
-
-# Optional: Schema Registry support
-dotnet add package MessageBroker.Core.Kafka.SchemaRegistry
-```
 
 ---
 
